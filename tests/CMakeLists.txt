@@ -8,7 +8,11 @@ if(NOT GTest_FOUND)
 endif()
 include(GoogleTest)
 
-# Test sources get added here step by step, e.g.:
-#   add_executable(test_types test_types.cpp)
-#   target_link_libraries(test_types PRIVATE velotrack_core GTest::gtest_main)
-#   gtest_discover_tests(test_types)
+# One executable per module keeps failures easy to localize.
+function(velotrack_add_test name)
+  add_executable(${name} ${name}.cpp)
+  target_link_libraries(${name} PRIVATE velotrack_core GTest::gtest_main)
+  gtest_discover_tests(${name})
+endfunction()
+
+velotrack_add_test(test_types)
