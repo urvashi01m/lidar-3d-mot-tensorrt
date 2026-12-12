@@ -29,6 +29,7 @@ endif()
 add_library(velotrack_core STATIC
   cpp/src/geometry.cpp
   cpp/src/kalman_filter.cpp
+  cpp/src/hungarian.cpp
 )
 target_include_directories(velotrack_core PUBLIC cpp/include)
 target_link_libraries(velotrack_core PUBLIC Eigen3::Eigen)
