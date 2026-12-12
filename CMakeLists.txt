@@ -48,3 +48,8 @@ if(VELOTRACK_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
 endif()
+
+# Offline CLI used by the nuScenes evaluation scripts (python/).
+add_executable(velotrack_track_csv tools/track_csv.cpp)
+target_link_libraries(velotrack_track_csv PRIVATE velotrack_core)
+target_compile_options(velotrack_track_csv PRIVATE -Wall -Wextra -Wpedantic)

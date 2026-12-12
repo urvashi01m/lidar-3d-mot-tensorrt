@@ -20,3 +20,18 @@ velotrack_add_test(test_geometry)
 velotrack_add_test(test_kalman_filter)
 velotrack_add_test(test_hungarian)
 velotrack_add_test(test_tracker)
+
+# End-to-end tests of the CLI. No shell wrappers: the repo path contains a space, and a
+# failing wrapper would make the WILL_FAIL test pass for the wrong reason.
+# Smoke: track 0 must survive the empty frame 2 and be reported in frame 3; the ghost
+# (Tentative after warm-up) must not be reported.
+add_test(NAME track_csv_smoke
+  COMMAND velotrack_track_csv ${CMAKE_CURRENT_SOURCE_DIR}/data_track_csv_smoke.txt -)
+set_tests_properties(track_csv_smoke PROPERTIES
+  PASS_REGULAR_EXPRESSION "\n3,0,[^\n]*\n$"
+  FAIL_REGULAR_EXPRESSION "50\\.0000")
+# Malformed input must be rejected with a parse error (checked by message, not exit code).
+add_test(NAME track_csv_rejects_garbage
+  COMMAND velotrack_track_csv ${CMAKE_CURRENT_SOURCE_DIR}/data_track_csv_garbage.txt -)
+set_tests_properties(track_csv_rejects_garbage PROPERTIES
+  PASS_REGULAR_EXPRESSION "error: malformed record at line 1")
