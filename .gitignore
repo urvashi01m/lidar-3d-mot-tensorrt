@@ -79,3 +79,7 @@ data/
 *.ckpt
 weights/
 build-*/
+
+# Python bytecode
+__pycache__/
+*.pyc
