@@ -17,3 +17,4 @@ endfunction()
 
 velotrack_add_test(test_types)
 velotrack_add_test(test_geometry)
+velotrack_add_test(test_kalman_filter)

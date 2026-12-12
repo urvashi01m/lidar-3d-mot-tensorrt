@@ -28,6 +28,7 @@ endif()
 # Core library: geometry + Kalman filter + Hungarian + tracker (no ROS/CUDA deps).
 add_library(velotrack_core STATIC
   cpp/src/geometry.cpp
+  cpp/src/kalman_filter.cpp
 )
 target_include_directories(velotrack_core PUBLIC cpp/include)
 target_link_libraries(velotrack_core PUBLIC Eigen3::Eigen)
