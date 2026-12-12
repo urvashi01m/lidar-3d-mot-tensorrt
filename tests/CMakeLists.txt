@@ -16,3 +16,4 @@ function(velotrack_add_test name)
 endfunction()
 
 velotrack_add_test(test_types)
+velotrack_add_test(test_geometry)

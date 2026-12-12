@@ -26,12 +26,12 @@ if(NOT Eigen3_FOUND)
 endif()
 
 # Core library: geometry + Kalman filter + Hungarian + tracker (no ROS/CUDA deps).
-add_library(velotrack_core INTERFACE)
-target_include_directories(velotrack_core INTERFACE cpp/include)
-target_link_libraries(velotrack_core INTERFACE Eigen3::Eigen)
-target_compile_options(velotrack_core INTERFACE -Wall -Wextra -Wpedantic)
-# As .cpp files are added in later steps, switch to a normal library via
-# target_sources() (see cpp/CMakeLists.txt once it exists).
+add_library(velotrack_core STATIC
+  cpp/src/geometry.cpp
+)
+target_include_directories(velotrack_core PUBLIC cpp/include)
+target_link_libraries(velotrack_core PUBLIC Eigen3::Eigen)
+target_compile_options(velotrack_core PRIVATE -Wall -Wextra -Wpedantic)
 
 option(VELOTRACK_BUILD_TESTS "Build unit tests" ON)
 if(VELOTRACK_BUILD_TESTS)
