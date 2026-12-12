@@ -66,3 +66,15 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# --- velotrack-rt: never commit these ---
+build/
+data/
+*.onnx
+*.engine
+*.trt
+*.plan
+*.pt
+*.pth
+*.ckpt
+weights/
