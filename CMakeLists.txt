@@ -53,3 +53,35 @@ endif()
 add_executable(velotrack_track_csv tools/track_csv.cpp)
 target_link_libraries(velotrack_track_csv PRIVATE velotrack_core)
 target_compile_options(velotrack_track_csv PRIVATE -Wall -Wextra -Wpedantic)
+
+# Optional C++17 TensorRT (enqueueV3) + CUDA scatter wrapper. Kept OFF by default so
+# CPU-only machines and GitHub Actions CI build without CUDA/TensorRT.
+option(VELOTRACK_BUILD_TRT "Build TensorRT C++ inference wrapper (requires CUDA + TensorRT)" OFF)
+if(VELOTRACK_BUILD_TRT)
+  enable_language(CUDA)
+  find_package(CUDAToolkit REQUIRED)
+  set(TENSORRT_INCLUDE_DIR "" CACHE PATH "Path containing NvInfer.h")
+  set(TENSORRT_LIB_DIR "" CACHE PATH "Path containing libnvinfer.so*")
+
+  find_path(TRT_INC NvInfer.h HINTS "${TENSORRT_INCLUDE_DIR}" /usr/include /usr/include/x86_64-linux-gnu REQUIRED)
+  find_library(TRT_LIB NAMES nvinfer libnvinfer.so.11 libnvinfer.so.10
+               HINTS "${TENSORRT_LIB_DIR}" /usr/lib/x86_64-linux-gnu REQUIRED)
+
+  add_library(velotrack_trt STATIC
+    cpp/src/trt_engine.cpp
+    cpp/src/pointpillars_trt.cpp
+    cpp/src/scatter_kernel.cu
+  )
+  target_include_directories(velotrack_trt PUBLIC cpp/include)
+  target_include_directories(velotrack_trt SYSTEM PUBLIC "${TRT_INC}")
+  target_link_libraries(velotrack_trt PUBLIC CUDA::cudart "${TRT_LIB}")
+  set_target_properties(velotrack_trt PROPERTIES CUDA_ARCHITECTURES "86;75;89")
+  target_compile_options(velotrack_trt PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wall -Wextra -Wpedantic>)
+
+  add_executable(velotrack_bench_trt tools/bench_trt.cpp)
+  target_link_libraries(velotrack_bench_trt PRIVATE velotrack_trt)
+  # Embed RPATH when linking against a non-system TensorRT lib dir (e.g., conda pip wheel).
+  if(TENSORRT_LIB_DIR)
+    set_target_properties(velotrack_bench_trt PROPERTIES BUILD_RPATH "${TENSORRT_LIB_DIR}")
+  endif()
+endif()
