@@ -25,6 +25,13 @@ if(NOT Eigen3_FOUND)
   FetchContent_MakeAvailable(eigen)
 endif()
 
+# AddressSanitizer + UndefinedBehaviorSanitizer (debug aid; used in CI).
+option(VELOTRACK_SANITIZE "Build with ASan + UBSan" OFF)
+if(VELOTRACK_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
 # Core library: geometry + Kalman filter + Hungarian + tracker (no ROS/CUDA deps).
 add_library(velotrack_core STATIC
   cpp/src/geometry.cpp
