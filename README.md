@@ -4,6 +4,9 @@
 
 The goal of this project was to implement the core 3D tracking geometry and inference runtime from scratch rather than calling a black-box framework: rotated BEV polygon clipping, 3D IoU/GIoU, a 10-state Kalman filter with yaw wrapping and 180° heading-flip handling, Kuhn–Munkres assignment, split-graph PointPillars ONNX/TensorRT FP16 deployment (`enqueueV3`), and 3D-to-2D camera projection with near-plane clipping.
 
+![velotrack-rt demo on nuScenes-mini scene-0061](docs/demo_scene0061.gif)
+*`nuScenes-mini` (`scene-0061`, 39 keyframes at 2× playback): PointPillars detections tracked by the C++17 Kalman/Hungarian tracker, projected onto `CAM_FRONT` (left) alongside the synchronized BEV LiDAR point cloud, oriented boxes, and Kalman velocity vectors (right).*
+
 ## Pipeline
 
 ```mermaid
