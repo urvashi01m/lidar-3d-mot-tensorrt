@@ -15,6 +15,7 @@ from typing import Dict, List, Tuple
 
 import cv2
 import numpy as np
+from nuscenes.eval.tracking.utils import category_to_tracking_name
 from nuscenes.nuscenes import NuScenes
 from pyquaternion import Quaternion
 
@@ -101,6 +102,7 @@ def render_scene(
     out_dir: Path,
     max_frames: int = 10,
     min_score: float = 0.25,
+    show_gt: bool = False,
 ) -> int:
     scene = next((s for s in nusc.scene if s["name"] == scene_name), None)
     if scene is None:
@@ -119,7 +121,28 @@ def render_scene(
         img = cv2.imread(f"{nusc.dataroot}/{cam_sd['filename']}")
         h, w = img.shape[:2]
 
-        # Depth-sort boxes (farthest first) so closer tracks draw on top.
+        # Optional Ground Truth overlay in thin white wireframes (drawn underneath predictions).
+        gt_visible = 0
+        if show_gt:
+            for ann_tok in sample["anns"]:
+                ann = nusc.get("sample_annotation", ann_tok)
+                if category_to_tracking_name(ann["category_name"]) is None:
+                    continue
+                gt_box = {
+                    "translation": ann["translation"],
+                    "size": ann["size"],
+                    "rotation": ann["rotation"],
+                }
+                corners_cam = global_to_cam(box_corners_global(gt_box), cam_pose, cam_cs)
+                if float(corners_cam[:, 2].mean()) > 55.0:
+                    continue
+                edges, vis = project_edges_clipped(corners_cam, K, w, h)
+                if vis:
+                    gt_visible += 1
+                    for u0, v0, u1, v1 in edges:
+                        cv2.line(img, (u0, v0), (u1, v1), (255, 255, 255), 1, cv2.LINE_AA)
+
+        # Depth-sort predicted tracks (farthest first) so closer tracks draw on top.
         boxes = [b for b in tracking_results.get(tok, []) if b["tracking_score"] >= min_score]
         draw_items = []
         for b in boxes:
@@ -134,7 +157,6 @@ def render_scene(
             color = track_color_bgr(b["tracking_id"])
             for u0, v0, u1, v1 in edges:
                 cv2.line(img, (u0, v0), (u1, v1), color, 2, cv2.LINE_AA)
-            # Label above the highest projected visible corner.
             top_v = min(min(v0, v1) for _, v0, _, v1 in edges)
             left_u = min(min(u0, u1) for u0, _, u1, _ in edges)
             vx, vy = b.get("velocity", [0.0, 0.0])
@@ -146,12 +168,25 @@ def render_scene(
             cv2.putText(img, label, (lu, tv), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 0, 0), 3, cv2.LINE_AA)
             cv2.putText(img, label, (lu, tv), cv2.FONT_HERSHEY_SIMPLEX, 0.52, color, 1, cv2.LINE_AA)
 
+        header = f"velotrack-rt | {scene_name} | frame {rendered:02d} | tracks={len(draw_items)}"
+        if show_gt:
+            header += f" | GT(white)={gt_visible}"
         cv2.putText(
             img,
-            f"velotrack-rt | {scene_name} | frame {rendered:02d} | tracks={len(draw_items)}",
+            header,
             (16, 34),
             cv2.FONT_HERSHEY_SIMPLEX,
-            0.85,
+            0.80,
+            (0, 0, 0),
+            4,
+            cv2.LINE_AA,
+        )
+        cv2.putText(
+            img,
+            header,
+            (16, 34),
+            cv2.FONT_HERSHEY_SIMPLEX,
+            0.80,
             (255, 255, 255),
             2,
             cv2.LINE_AA,
@@ -175,13 +210,16 @@ def main() -> None:
     parser.add_argument("--scene", type=str, default="scene-0061")
     parser.add_argument("--out-dir", type=Path, default=Path("build/cam_front_vis"))
     parser.add_argument("--max-frames", type=int, default=10)
+    parser.add_argument("--show-gt", action="store_true", help="Overlay nuScenes GT boxes in white.")
     args = parser.parse_args()
 
     with args.tracking_json.open() as f:
         tracking_results = json.load(f)["results"]
     nusc = NuScenes(version=args.version, dataroot=args.dataroot, verbose=False)
-    n = render_scene(nusc, tracking_results, args.scene, args.out_dir, max_frames=args.max_frames)
-    print(f"Rendered {n} CAM_FRONT frames to {args.out_dir}/")
+    n = render_scene(
+        nusc, tracking_results, args.scene, args.out_dir, max_frames=args.max_frames, show_gt=args.show_gt
+    )
+    print(f"Rendered {n} CAM_FRONT frames to {args.out_dir}/ (show_gt={args.show_gt})")
 
 
 if __name__ == "__main__":

@@ -425,6 +425,7 @@ def decode_predictions(
     score_thr: float = 0.2,
     nms_pre: int = 1000,
     nms_thr: float = 0.2,
+    cross_class_nms_thr: float = 0.0,
     max_num: int = 500,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Decode raw head outputs into LiDAR-frame boxes [x, y, z_center, l, w, h, yaw, vx, vy].
@@ -504,6 +505,15 @@ def decode_predictions(
     out_boxes = np.concatenate(final_boxes, axis=0)
     out_scores = np.concatenate(final_scores, axis=0)
     out_labels = np.concatenate(final_labels, axis=0)
+
+    # Cross-class BEV NMS: prevent two classes (e.g. truck + car) from sitting on the
+    # same physical vehicle and spawning duplicate tracks.
+    if cross_class_nms_thr > 0.0 and len(out_scores) > 1:
+        kept_cc = rotated_bev_nms(out_boxes, out_scores, iou_thr=cross_class_nms_thr, max_num=max_num)
+        out_boxes = out_boxes[kept_cc]
+        out_scores = out_scores[kept_cc]
+        out_labels = out_labels[kept_cc]
+
     if len(out_scores) > max_num:
         top = np.argsort(-out_scores)[:max_num]
         out_boxes, out_scores, out_labels = out_boxes[top], out_scores[top], out_labels[top]
