@@ -20,6 +20,7 @@ velotrack_add_test(test_geometry)
 velotrack_add_test(test_kalman_filter)
 velotrack_add_test(test_hungarian)
 velotrack_add_test(test_tracker)
+velotrack_add_test(test_projection)
 
 # End-to-end tests of the CLI. No shell wrappers: the repo path contains a space, and a
 # failing wrapper would make the WILL_FAIL test pass for the wrong reason.

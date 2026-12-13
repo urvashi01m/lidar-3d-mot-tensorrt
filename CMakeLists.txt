@@ -38,6 +38,7 @@ add_library(velotrack_core STATIC
   cpp/src/kalman_filter.cpp
   cpp/src/hungarian.cpp
   cpp/src/tracker.cpp
+  cpp/src/projection.cpp
 )
 target_include_directories(velotrack_core PUBLIC cpp/include)
 target_link_libraries(velotrack_core PUBLIC Eigen3::Eigen)
