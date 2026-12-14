@@ -1,4 +1,4 @@
-# velotrack-rt
+# lidar-3d-mot-tensorrt
 
 3D LiDAR detection, multi-object tracking, and camera projection in C++17, CUDA, and TensorRT on nuScenes (`v1.0-mini`).
 
